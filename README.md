@@ -647,6 +647,8 @@ npm run build          # recompile resources/dist (commit the result)
 
 All plugins: <https://filamentphp.com/plugins?q=asign>
 
+Catalogue of free and commercial plugins: <https://asign.tech/en/plugins>
+
 ## Changelog and license
 
 [CHANGELOG](https://github.com/asignua/filament-rich-editor-toolkit/blob/main/CHANGELOG.md) ·
