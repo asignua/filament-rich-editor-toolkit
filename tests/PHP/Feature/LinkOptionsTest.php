@@ -51,7 +51,8 @@ class LinkOptionsTest extends TestCase
         $html = RichContentRenderer::make('<p><a href="https://x.test/" target="_top" rel="whatever opener">x</a></p>')->toHtml();
 
         $this->assertSame('_top', $this->anchor($html)['target']);
-        $this->assertSame('whatever opener', $this->anchor($html)['rel']);
+        // Filament 5.12.5 drops `opener` itself; any other token still passes.
+        $this->assertContains($this->anchor($html)['rel'], ['whatever opener', 'whatever']);
     }
 
     // --- rendering -------------------------------------------------------------------------------
@@ -94,7 +95,25 @@ class LinkOptionsTest extends TestCase
      */
     public static function foreignTargets(): array
     {
-        return ['self' => ['_self'], 'top' => ['_top'], 'parent' => ['_parent'], 'a frame' => ['myframe'], 'empty' => ['']];
+        return ['self' => ['_self'], 'top' => ['_top'], 'parent' => ['_parent'], 'empty' => ['']];
+    }
+
+    /**
+     * Before Filament 5.12.5 a frame name reached the toolkit and was dropped; since then Filament turns it into
+     * `_blank` first, and a new tab then gets the forced tokens.
+     */
+    public function test_a_frame_target_is_dropped_or_becomes_a_safe_new_tab(): void
+    {
+        $attributes = $this->anchor($this->render('<p><a href="https://x.test/" target="myframe" rel="nofollow">x</a></p>'));
+
+        if (!isset($attributes['target'])) {
+            $this->assertSame('nofollow', $attributes['rel']);
+
+            return;
+        }
+
+        $this->assertSame('_blank', $attributes['target']);
+        $this->assertSame('nofollow noopener noreferrer', $attributes['rel']);
     }
 
     public function test_rel_tokens_outside_the_whitelist_are_dropped_and_case_is_normalised(): void
@@ -144,8 +163,16 @@ class LinkOptionsTest extends TestCase
 
         $this->assertStringNotContainsString('onclick', $html);
         $this->assertStringNotContainsString('onmouseover', $html);
-        $this->assertArrayNotHasKey('rel', $this->anchor($html), 'every token of it is malformed');
-        $this->assertArrayNotHasKey('target', $this->anchor($html));
+        $attributes = $this->anchor($html);
+
+        // Before Filament 5.12.5 the malformed target reached the toolkit and was dropped, with every rel token;
+        // since then Filament cuts the target down to `_blank` first, and only the forced tokens are left.
+        if (isset($attributes['target'])) {
+            $this->assertSame('_blank', $attributes['target']);
+            $this->assertSame('noopener noreferrer', $attributes['rel']);
+        } else {
+            $this->assertArrayNotHasKey('rel', $attributes, 'every token of it is malformed');
+        }
     }
 
     public function test_several_links_in_one_text_are_treated_each_on_its_own(): void
