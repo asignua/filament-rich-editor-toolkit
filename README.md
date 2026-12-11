@@ -647,6 +647,8 @@ npm run build          # recompile resources/dist (commit the result)
 
 All plugins: <https://filamentphp.com/plugins?q=asign>
 
+This plugin on asign.tech: <https://asign.tech/en/plugins/rich-editor-toolkit>
+
 Catalogue of free and commercial plugins: <https://asign.tech/en/plugins>
 
 ## Changelog and license
